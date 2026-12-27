@@ -2,55 +2,178 @@
 
 # ESPDOCTOR
 
-![Release status: public beta candidate](https://img.shields.io/badge/release-beta_candidate-237d65) ![Host: Linux x86_64](https://img.shields.io/badge/host-Linux_x86__64-276877)
+![Release status](https://img.shields.io/badge/release-public_beta_pending-237d65) ![Platform](https://img.shields.io/badge/platform-Linux_x86__64-276877) ![License](https://img.shields.io/badge/license-MIT-blue)
 
-An offline-first, Rust-powered diagnostic toolkit for ESP32 development, embedded debugging, firmware inspection, and signal analysis. Use the native terminal menu or run individual commands. There is no telemetry, cloud account, or automatic flashing.
+ESPDOCTOR is an offline-first, native Rust terminal toolkit for ESP32 diagnostics, embedded debugging, firmware inspection, project wiring analysis, and recorded or synthetic signal analysis. It has no telemetry, cloud account, automatic flashing, or automatic firmware reset.
 
-## Start without a board
+## Supported operating systems
 
-From the source checkout, install as your user:
+- **Linux x86_64 GNU:** verified locally on CachyOS and in an Ubuntu 22.04 Actions runner.
+- **Windows x86_64 MSVC:** native linking and Windows Server 2022 CI runtime validation have passed. Windows 10/11 desktop compatibility, physical COM-port communication, and physical ESP32 validation remain PENDING.
+- **macOS, ARM, musl, and static Linux:** outside the current support scope.
+
+USB serial evidence does not establish electrical wiring, voltage, continuity, component damage, or physical fault.
+
+## Download
+
+Public GitHub Release downloads are not available yet. Until a release is approved, use the verified source checkout or build artifacts from GitHub Actions validation runs.
+
+The planned distribution formats are:
+
+- Windows: `espdoctor-0.9.0-beta.1-windows-x86_64.zip`
+- Linux: `espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz`
+
+Do not treat an Actions artifact as an unsigned or signed public release download.
+
+## Windows installation
+
+After a maintainer-approved Windows ZIP exists:
+
+1. Download the ZIP package.
+2. Extract it in an ordinary user-owned directory, preferably a path containing no sensitive information.
+3. Open PowerShell or Windows Terminal in the extracted folder.
+4. Verify the executable:
+
+```powershell
+.\espdoctor.exe --version
+.\espdoctor.exe --help
+```
+
+Run ESPDOCTOR directly:
+
+```powershell
+.\espdoctor.exe
+.\espdoctor.exe detect
+.\espdoctor.exe doctor
+```
+
+The interactive menu is opened when ESPDOCTOR is run in a terminal with no command arguments. Windows COM ports can be selected with commands that accept `--port`, for example `--port COM10`. A downloaded executable may trigger an unsigned application warning because no signing certificate is claimed. Do not disable Windows security protections; verify the ZIP checksum and provenance instead.
+
+## Linux installation
+
+From a source checkout:
 
 ```sh
 cargo install --path . --locked
-export PATH="$HOME/.cargo/bin:$PATH"  # Bash or Zsh
+espdoctor --version
+espdoctor --help
 espdoctor doctor
-espdoctor simulate signal --scenario pwm
 ```
 
-The screenshot shows the beta binary analyzing its own deterministic PWM recording. The measured quantities describe **that recording**, not a physical pin.
+For a release archive after publication:
 
-![Actual terminal output with the simulated-signal disclaimer and 30 percent PWM duty](assets/terminal-preview.png)
+```sh
+sha256sum -c SHA256SUMS
+tar -xzf espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz
+cd espdoctor-0.9.0-beta.1-linux-x86_64
+./bin/espdoctor --version
+./bin/espdoctor --help
+mkdir -p "$HOME/.local/bin"
+install -m 755 bin/espdoctor "$HOME/.local/bin/espdoctor"
+```
 
-See [installation](docs/installation.md) for archive verification, Fish setup and post-publication Git installation. Run `espdoctor --help` for the command synopsis.
+Serial device access may require your Linux distribution's standard dialout/tty group membership. ESPDOCTOR does not require sudo for normal use.
 
-## What it can tell you
+## Source installation
 
-| Input | Tools | Evidence returned |
-|---|---|---|
-| USB metadata and firmware logs | `detect`, `info`, `diagnose`, `live`, `monitor`, `analyze-log` | Enumerated endpoint, observed boot text, reset messages and grouped findings |
-| Project and board description | `project-doctor`, `analyze-project`, `gpio`, `boards`, `components`, `component`, `wiring` | Source intent, pin constraints, reference information and a wiring worksheet |
-| Local build artifacts | `crash-analyze`, `backtrace`, `elf-info`, `memory-map`, `firmware inspect`, `partitions inspect`, `build-inspect`, `debug-report` | Image structure, memory layout and candidate symbols from a matching ELF |
-| Recorded digital or analog signals | `signal`, `decode`, `power`, `correlate` | Timing, PWM, UART/I²C/SPI events and energy from synchronous voltage/current samples |
-| Compatible diagnostic agent | `active`, `profiles` | Self-reported system/memory counters, limited I²C responses and input samples |
-| No device | `simulate run`, `simulate crash`, `simulate signal`, `doctor` | Explicitly synthetic scenarios or local host readiness, never a hardware substitute |
+Prerequisites: a compatible Rust toolchain and Cargo. Linux additionally uses the standard Linux tty/sysfs and terminal environment. Windows builds use the MSVC toolchain for `x86_64-pc-windows-msvc`.
 
-**Passive versus active:** `detect` reads host metadata. Serial listeners do not transmit, but opening a port can reset some boards. ROM identification is a separate, consented operation. Active diagnostics require an intentionally installed compatible agent; peripheral operations also require circuit consent. USB serial communication alone cannot establish physical wiring, voltage, continuity or component damage.
+```sh
+git clone https://github.com/simplewebid/espdoctor-cli.git
+cd espdoctor-cli
+cargo install --path . --locked
+```
 
-## Coverage and limitations
+Verify:
 
-- Board/GPIO guidance targets classic ESP32 and ESP32-S3. The cached agent build is S3 **N8**, not N16R8. Recognizing S2, C3 or C6 in a file is not board support.
-- A previously supplied ESP32-S3 passive boot transcript is replay evidence. All new physical acceptance checks, including active diagnostics, are **PENDING**.
-- The local host package was tested on CachyOS x86_64. Older glibc, musl, other architectures, Windows and macOS have no verified beta artifact. See [compatibility](docs/compatibility.md).
-- Signal analysis cannot recover missing edges or establish instrument accuracy. Saved reports may include sensitive firmware text; review before sharing.
+```sh
+espdoctor --version
+espdoctor --help
+espdoctor doctor
+```
 
-## Architecture and documentation
+## Running ESPDOCTOR
 
-`src/cli.rs` and `src/menu.rs` dispatch to device/monitor, project/hardware, active-agent, debug and signal modules. Reports separate sources of evidence. The virtual device exercises the agent protocol without a physical port; virtual signals pass through the file importer. Target firmware is separate from the host CLI.
+```text
+espdoctor                         Interactive menu
+espdoctor doctor [--json]         Local readiness inventory
+espdoctor detect                  Enumerate serial endpoints
+espdoctor analyze-log FILE        Analyze an offline log
+espdoctor analyze-project DIR     Analyze project source statically
+espdoctor firmware inspect FILE   Inspect a firmware image
+espdoctor simulate signal --scenario pwm
+espdoctor simulate run --scenario healthy
+```
 
-[Command reference](docs/cli-reference.md) · [Agent protocol and consent](docs/active-diagnostics.md) · [Signal analysis](docs/signal-analysis.md) · [Embedded debugging](docs/embedded-debugging.md) · [Physical validation checklist](docs/hardware-validation.md) · [Beta release notes](docs/release-0.9.0-beta.1.md)
+Run `espdoctor --help` for the complete command synopsis.
 
-## Next steps and participation
+## Quick start
 
-Next priorities are independent physical validation, older GNU/Linux baseline testing, and reproducing sanitized bug reports. No additional board or operating-system support is promised. Read [CONTRIBUTING](CONTRIBUTING.md), [SUPPORT](SUPPORT.md) or the [private security reporting policy](SECURITY.md) before sending data.
+No hardware is needed:
 
-Maintained by [Afriansyah](https://github.com/simplewebid) · [afriansyah.me](https://afriansyah.me). Licensed under the [MIT License](LICENSE). Dependency notices apply separately.
+```sh
+espdoctor doctor
+espdoctor simulate signal --scenario pwm
+espdoctor simulate run --scenario healthy
+```
+
+For a connected device, first identify the endpoint:
+
+```sh
+espdoctor detect
+espdoctor diagnose --port /dev/ttyACM0
+```
+
+On Windows, replace `/dev/ttyACM0` with the enumerated port, such as `COM10`. Active agent operations require explicit consent and compatible firmware.
+
+## Screenshot
+
+The screenshot below is a deterministic PWM recording simulation. It is not a physical voltage or pin measurement.
+
+![ESPDOCTOR simulated PWM terminal output](assets/terminal-preview.png)
+
+## Main features
+
+- Serial endpoint detection and passive monitoring
+- Evidence-based startup log diagnostics
+- Board, GPIO, wiring, and project source analysis
+- ELF, crash, memory, partition, firmware, and build-artifact inspection
+- Opt-in agent protocol diagnostics
+- UART, I2C, SPI, PWM, voltage/current, power, and energy analysis
+- Virtual PTY devices and private synthetic signal scenarios
+- Text/JSON reports with explicit evidence provenance
+- Shell completions for Bash, Fish, and Zsh
+
+## CLI command reference
+
+See [CLI reference](docs/cli-reference.md), [active diagnostic consent](docs/active-diagnostics.md), [signal analysis](docs/signal-analysis.md), [embedded debugging](docs/embedded-debugging.md), and [hardware validation](docs/hardware-validation.md).
+
+## Hardware requirements
+
+- An ESP32 project only for device workflows
+- USB data cable for serial enumeration
+- Compatible firmware for active diagnostics
+- Independent wiring, voltage, continuity, and component measurements when physical evidence is needed
+
+No board is required for local readiness checks or simulations. Opening a serial port may reset some boards; passive monitoring does not transmit application commands.
+
+## Troubleshooting
+
+- **No serial device:** reconnect the USB cable and confirm it supports data; rerun `detect`.
+- **Port access denied:** close competing serial monitors and use the platform's normal serial permissions. On Windows, close other applications using the COM port.
+- **Board disconnected:** rerun detection and select the current endpoint.
+- **Unsigned Windows executable warning:** verify the package checksum and provenance; ESPDOCTOR is not digitally signed in this phase.
+- **Linux binary does not start:** inspect `GLIBC` requirements and use the source build or matching distribution artifact.
+- **Invalid settings:** ESPDOCTOR falls back to safe defaults and prints a warning.
+
+## Security and privacy
+
+ESPDOCTOR is offline-first and does not collect telemetry. Saved reports may contain firmware text or local project observations. Review reports before sharing. Security concerns should use [SECURITY.md](SECURITY.md) and the repository's private vulnerability reporting channel.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) and [SUPPORT.md](SUPPORT.md). Use synthetic fixtures or private PTYs for validation. Do not attach private firmware, credentials, live reports, or device identifiers to issues.
+
+## License
+
+ESPDOCTOR is licensed under the [MIT License](LICENSE). Copyright 2026 Afriansyah. Third-party notices are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

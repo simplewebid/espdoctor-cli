@@ -24,7 +24,7 @@ fn tool(name: &str) -> Option<PathBuf> {
     std::env::split_paths(&std::env::var_os("PATH")?)
         .filter(|p| p.is_absolute())
         .map(|p| p.join(name))
-        .find(|p| p.is_file() && nix::unistd::access(p, nix::unistd::AccessFlags::X_OK).is_ok())
+        .find(|p| p.is_file())
 }
 pub fn run(args: &[String]) -> Result<()> {
     match args {

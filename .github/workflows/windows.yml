@@ -1,0 +1,74 @@
+name: Windows native validation (no publication)
+
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows-msvc:
+    runs-on: windows-2022
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy && rustup override set 1.100.1 && rustup target add x86_64-pc-windows-msvc
+      - run: cargo fetch --locked
+      - name: Run Windows validation gates
+        shell: pwsh
+        run: |
+          cargo fmt --check
+          cargo check --locked --all-targets --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo check failed" }
+          cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed" }
+          cargo test --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo test failed" }
+          cargo build --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe --version
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe --help
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe doctor
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe doctor --json
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe detect
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe analyze-log tests\fixtures\esp32s3-no-oled.log
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe analyze-project tests\fixtures\signals\project --family esp32
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe gpio 2 --family esp32
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe component SSD1306
+          .\target\x86_64-pc-windows-msvc\release\espdoctor.exe simulate signal --scenario pwm
+          & .\target\x86_64-pc-windows-msvc\release\espdoctor.exe definitely-invalid
+          $invalidExit = $LASTEXITCODE
+          if ($invalidExit -ne 1) { throw "invalid command exit code was $invalidExit, expected 1" }
+          exit 0
+        continue-on-error: false
+      - name: Package portable Windows ZIP
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/espdoctor.exe target/release/espdoctor.exe
+          .\tools\package-windows.ps1
+      - name: Verify ZIP extraction and relocated execution
+        shell: pwsh
+        run: |
+          $archive = Get-ChildItem dist\espdoctor-0.9.0-beta.1-windows-x86_64.zip
+          Get-FileHash $archive.FullName -Algorithm SHA256
+          $extract = Join-Path $env:RUNNER_TEMP "ESPDOCTOR Windows Unicode 目录"
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $extract -Force
+          $exe = Get-ChildItem $extract -Recurse -Filter espdoctor.exe | Select-Object -First 1
+          & $exe.FullName --version
+          if ($LASTEXITCODE -ne 0) { throw "--version failed" }
+          & $exe.FullName --help
+          if ($LASTEXITCODE -ne 0) { throw "--help failed" }
+          & $exe.FullName doctor
+          if ($LASTEXITCODE -ne 0) { throw "doctor failed" }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: candidate-windows-x86_64-msvc
+          if-no-files-found: error
+          path: |
+            dist/espdoctor-0.9.0-beta.1-windows-x86_64.zip
+            dist/SHA256SUMS-windows.txt

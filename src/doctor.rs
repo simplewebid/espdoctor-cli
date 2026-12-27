@@ -6,6 +6,7 @@ use crate::{
     reports::json::q,
     settings::Settings,
 };
+#[cfg(unix)]
 use nix::unistd::{AccessFlags, access};
 use std::{
     env,
@@ -35,7 +36,18 @@ fn tool(names: &[&str]) -> Option<PathBuf> {
         .chain(caches)
         .filter(|p| p.is_absolute())
         .flat_map(|dir| names.iter().map(move |n| dir.join(n)))
-        .find(|p| p.is_file() && access(p, AccessFlags::X_OK).is_ok())
+        .find(|p| {
+            p.is_file() && {
+                #[cfg(unix)]
+                {
+                    access(p, AccessFlags::X_OK).is_ok()
+                }
+                #[cfg(windows)]
+                {
+                    true
+                }
+            }
+        })
 }
 pub fn data_dir() -> Option<PathBuf> {
     env::var_os("XDG_DATA_HOME")
@@ -57,7 +69,16 @@ fn directory(p: Option<PathBuf>) -> (&'static str, String) {
         return ("NOT TESTED", "No absolute XDG or home directory".into());
     };
     let name = banner::safe(&p.display().to_string());
-    if p.is_dir() && access(&p, AccessFlags::W_OK | AccessFlags::X_OK).is_ok() {
+    if p.is_dir() && {
+        #[cfg(unix)]
+        {
+            access(&p, AccessFlags::W_OK | AccessFlags::X_OK).is_ok()
+        }
+        #[cfg(windows)]
+        {
+            p.metadata().is_ok()
+        }
+    } {
         ("READY", name)
     } else if p.exists() {
         (
@@ -102,11 +123,29 @@ fn inventory() -> Vec<Check> {
             );
             let read = ports
                 .iter()
-                .filter(|p| access(&p.path, AccessFlags::R_OK).is_ok())
+                .filter(|p| {
+                    #[cfg(unix)]
+                    {
+                        access(&p.path, AccessFlags::R_OK).is_ok()
+                    }
+                    #[cfg(windows)]
+                    {
+                        p.path.exists()
+                    }
+                })
                 .count();
             let rw = ports
                 .iter()
-                .filter(|p| access(&p.path, AccessFlags::R_OK | AccessFlags::W_OK).is_ok())
+                .filter(|p| {
+                    #[cfg(unix)]
+                    {
+                        access(&p.path, AccessFlags::R_OK | AccessFlags::W_OK).is_ok()
+                    }
+                    #[cfg(windows)]
+                    {
+                        p.path.exists()
+                    }
+                })
                 .count();
             add(
                 "Serial permissions",
@@ -223,13 +262,13 @@ fn inventory() -> Vec<Check> {
         ("SHA-256 recording/artifact digest", "/usr/bin/sha256sum"),
         ("MD5 partition digest", "/usr/bin/md5sum"),
     ] {
+        #[cfg(unix)]
+        let available = access(Path::new(path), AccessFlags::X_OK).is_ok();
+        #[cfg(windows)]
+        let available = false;
         add(
             name,
-            if access(Path::new(path), AccessFlags::X_OK).is_ok() {
-                "READY"
-            } else {
-                "MISSING"
-            },
+            if available { "READY" } else { "MISSING" },
             path.into(),
         );
     }

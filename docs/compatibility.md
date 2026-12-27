@@ -4,4 +4,8 @@ Verified locally: CachyOS Linux x86_64, GNU target. `readelf` on the local ELF i
 
 A manual GitHub Actions candidate was built on Ubuntu 22.04 x86_64 and passed archive, release-smoke, and CLI relocation checks. Its ELF references GLIBC through 2.34. This validation establishes an older GNU build candidate, not support for every Ubuntu 22.04 or Debian host configuration.
 
+## Windows validation status
+
+A native `x86_64-pc-windows-msvc` target has passed local Rust target, all-target, and strict Clippy checks. Native linking and execution on Windows Server 2022 were verified by GitHub Actions. Windows 10/11 desktop compatibility, physical COM-port communication, and ESP32 hardware validation remain PENDING.
+
 Only `x86_64-unknown-linux-gnu` is supplied. Static musl remains exploratory: even a successfully linked binary would still use Linux tty/sysfs, termios, permissions and external digest/debug tools. No musl serial behavior or static artifact has been validated. No builds for ARM, Windows or macOS are supplied.

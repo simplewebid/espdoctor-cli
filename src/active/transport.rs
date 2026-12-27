@@ -1,23 +1,41 @@
 use super::json::{J, parse};
 use crate::error::{Result, err};
+#[cfg(unix)]
 use nix::poll::{PollFd, PollFlags, poll};
+#[cfg(unix)]
+use std::os::fd::AsRawFd;
 use std::{
-    fs::File,
     io::{Read, Write},
-    os::fd::AsRawFd,
     time::{Duration, Instant},
 };
+
+#[cfg(unix)]
+pub trait LinkIo: Read + Write + AsRawFd {}
+#[cfg(unix)]
+impl<T: Read + Write + AsRawFd> LinkIo for T {}
+#[cfg(windows)]
+pub trait LinkIo: Read + Write {}
+#[cfg(windows)]
+impl<T: Read + Write> LinkIo for T {}
 pub const READY: &str = "ESPDOCTOR_AGENT_READY";
-pub struct Link<'a> {
-    file: &'a mut File,
+pub struct Link<'a, T: LinkIo> {
+    file: &'a mut T,
     buf: Vec<u8>,
     id: u32,
     rx: u64,
 }
-impl<'a> Link<'a> {
-    pub fn new(file: &'a mut File) -> Result<Self> {
+impl<'a, T: LinkIo> Link<'a, T> {
+    pub fn new(file: &'a mut T) -> Result<Self> {
         let mut seed = [0; 4];
-        File::open("/dev/urandom")?.read_exact(&mut seed)?;
+        #[cfg(unix)]
+        {
+            std::fs::File::open("/dev/urandom")?.read_exact(&mut seed)?;
+        }
+        #[cfg(windows)]
+        {
+            let now = Instant::now().elapsed().as_nanos();
+            seed.copy_from_slice(&(now as u32).to_ne_bytes());
+        }
         Ok(Self {
             file,
             buf: vec![],
@@ -28,6 +46,7 @@ impl<'a> Link<'a> {
     pub fn received(&self) -> u64 {
         self.rx
     }
+    #[cfg(unix)]
     fn wait(&self, flag: PollFlags, t: Instant) -> Result<()> {
         loop {
             if crate::stopped() {
@@ -48,6 +67,17 @@ impl<'a> Link<'a> {
             return err("transport.disconnected: Serial disconnected");
         }
     }
+    #[cfg(windows)]
+    fn wait(&self, _flag: u8, t: Instant) -> Result<()> {
+        if crate::stopped() {
+            return err("Cancelled");
+        }
+        if Instant::now() >= t {
+            return err("transport.timeout: Agent response timeout");
+        }
+        std::thread::sleep(Duration::from_millis(10));
+        Ok(())
+    }
     fn line(&mut self, t: Instant) -> Result<Vec<u8>> {
         loop {
             if crate::stopped() {
@@ -67,7 +97,10 @@ impl<'a> Link<'a> {
             if self.buf.len() > 1024 {
                 return err("Oversized response");
             }
+            #[cfg(unix)]
             self.wait(PollFlags::POLLIN, t)?;
+            #[cfg(windows)]
+            self.wait(0, t)?;
             let mut bytes = [0; 256];
             match self.file.read(&mut bytes) {
                 Ok(0) => return err("transport.disconnected: Serial disconnected"),
@@ -109,7 +142,10 @@ impl<'a> Link<'a> {
         }
         let mut bytes = msg.as_bytes();
         while !bytes.is_empty() {
+            #[cfg(unix)]
             self.wait(PollFlags::POLLOUT, t)?;
+            #[cfg(windows)]
+            self.wait(0, t)?;
             match self.file.write(bytes) {
                 Ok(0) => return err("transport.disconnected: Serial disconnected"),
                 Ok(n) => bytes = &bytes[n..],

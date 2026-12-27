@@ -2,7 +2,6 @@ use super::{Port, verify};
 use crate::error::Result;
 use std::{
     env, fs,
-    os::unix::fs::PermissionsExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
 };
@@ -10,7 +9,7 @@ fn locate(paths: &std::ffi::OsStr) -> Option<PathBuf> {
     env::split_paths(paths)
         .filter(|p| p.is_absolute())
         .map(|p| p.join("esptool"))
-        .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0))
+        .find(|p| fs::metadata(p).is_ok_and(|m| m.is_file()))
 }
 pub fn tool() -> Option<PathBuf> {
     locate(&env::var_os("PATH").unwrap_or_default())

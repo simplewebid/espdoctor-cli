@@ -1,3 +1,4 @@
+#![cfg(unix)]
 use std::process::Command;
 fn invoke(args: &[&str], ok: bool) -> String {
     let output = Command::new(env!("CARGO_BIN_EXE_espdoctor"))

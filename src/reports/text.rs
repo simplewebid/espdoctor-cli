@@ -25,7 +25,11 @@ fn format_report(r: &Report, tty: bool) -> String {
             r.bytes
         );
         if let Some(name) = &r.scenario {
-            text.insert_str(0, &format!("{} — {name}\n", crate::active::simulator::MARK));
+            #[cfg(unix)]
+            let mark = crate::active::simulator::MARK;
+            #[cfg(windows)]
+            let mark = "NOT A PHYSICAL MEASUREMENT";
+            text.insert_str(0, &format!("{mark} — {name}\n"));
         }
         if let Some(p) = &r.profile {
             writeln!(text, "Selected component: {p}").unwrap();

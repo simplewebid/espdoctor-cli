@@ -67,10 +67,21 @@ impl Opt {
                 return err("Duplicate option");
             }
         }
-        let port = kv
-            .remove("--port")
+        let port = kv.remove("--port");
+        #[cfg(unix)]
+        let port = port
             .filter(|v| v.starts_with("/dev/"))
             .ok_or("Select an enumerated --port")?;
+        #[cfg(windows)]
+        let port = port
+            .filter(|p| {
+                let upper = p.to_ascii_uppercase();
+                upper
+                    .strip_prefix("COM")
+                    .and_then(|n| n.parse::<u32>().ok())
+                    .is_some_and(|n| n >= 1)
+            })
+            .ok_or("Select an enumerated COM --port")?;
         let consent = kv.remove("--confirm-agent").is_some();
         let report = kv.remove("--report");
         let interval = if op == "monitor" {

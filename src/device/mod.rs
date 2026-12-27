@@ -1,10 +1,11 @@
 pub mod esp;
 pub mod serial;
-use crate::{banner::safe, error::Result};
-use std::{
-    fs,
-    path::{Path, PathBuf},
-};
+#[cfg(unix)]
+use crate::banner::safe;
+use crate::error::Result;
+#[cfg(unix)]
+use std::fs;
+use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, PartialEq)]
 pub struct Port {
     pub path: PathBuf,
@@ -15,13 +16,16 @@ pub struct Port {
     pub pid: String,
     pub instance: Option<String>,
 }
+#[cfg(unix)]
 fn attr(dir: &Path, name: &str) -> Option<String> {
     fs::read_to_string(dir.join(name))
         .ok()
         .map(|s| safe(s.trim()))
         .filter(|s| !s.is_empty())
 }
+#[cfg(unix)]
 pub fn list() -> Result<Vec<Port>> {
+    use std::fs;
     let mut ports = Vec::new();
     for entry in fs::read_dir("/sys/class/tty")? {
         let e = entry?;
@@ -48,6 +52,36 @@ pub fn list() -> Result<Vec<Port>> {
                 break;
             }
         }
+    }
+    ports.sort_by(|a, b| a.path.cmp(&b.path));
+    Ok(ports)
+}
+
+#[cfg(windows)]
+pub fn list() -> Result<Vec<Port>> {
+    let mut ports = Vec::new();
+    for port in
+        serialport::available_ports().map_err(|e| format!("Cannot enumerate COM ports: {e}"))?
+    {
+        let (manufacturer, product, vid, pid, serial) = match port.port_type {
+            serialport::SerialPortType::UsbPort(info) => (
+                info.manufacturer,
+                info.product,
+                format!("{:04X}", info.vid),
+                format!("{:04X}", info.pid),
+                info.serial_number,
+            ),
+            _ => (None, None, "Unknown".into(), "Unknown".into(), None),
+        };
+        ports.push(Port {
+            path: PathBuf::from(&port.port_name),
+            origin: PathBuf::from(&port.port_name),
+            manufacturer,
+            product,
+            vid,
+            pid,
+            instance: serial,
+        });
     }
     ports.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(ports)

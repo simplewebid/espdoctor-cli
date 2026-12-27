@@ -4,18 +4,23 @@ use crate::{
     diagnostics::models::Report,
     error::{Result, err},
 };
-use std::{fs::OpenOptions, io::Write, os::unix::fs::OpenOptionsExt, path::Path};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use std::{fs::OpenOptions, io::Write, path::Path};
 pub fn export(r: &Report, path: &Path) -> Result<()> {
     let data = match path.extension().and_then(|x| x.to_str()) {
         Some("json") => json::render(r),
         Some("txt") => text::render(r),
         _ => return err("Choose a .txt or .json destination"),
     };
+    #[cfg(unix)]
     let mut f = OpenOptions::new()
         .write(true)
         .create_new(true)
         .mode(0o600)
         .open(path)?;
+    #[cfg(windows)]
+    let mut f = OpenOptions::new().write(true).create_new(true).open(path)?;
     f.write_all(data.as_bytes())?;
     f.sync_all()?;
     Ok(())

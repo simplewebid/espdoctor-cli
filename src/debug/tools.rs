@@ -1,8 +1,11 @@
 use super::{Report, Result, clean, crash::Crash, elf::Elf};
+#[cfg(unix)]
 use std::{
     fs::File,
-    io::{Read, Seek, Write},
-    os::fd::FromRawFd,
+    io::{Seek, Write},
+};
+use std::{
+    io::Read,
     path::PathBuf,
     process::{Command, Stdio},
 };
@@ -91,6 +94,7 @@ pub fn doctor() -> String {
     s += "Presence is not target compatibility. Probe, server and JTAG attachment: NOT TESTED.";
     s
 }
+#[allow(unused_variables)]
 pub fn resolve(c: &Crash, e: &Elf, b: &[u8], r: &mut Report) -> Result<()> {
     let names: &[&str] = if e.arch == "Xtensa" {
         &[
@@ -118,28 +122,37 @@ pub fn resolve(c: &Crash, e: &Elf, b: &[u8], r: &mut Report) -> Result<()> {
         .map(|(p, _)| *p)
         .filter(|p| eligible(*p))
         .collect();
+    #[allow(unused_mut)]
     let mut output = String::new();
     if !pcs.is_empty()
         && let Some(t) = tool
     {
         // Pass precisely the validated bytes. No pathname re-open or ELF execution.
         // memfd_create returns a new owned descriptor; convert it exactly once.
+        #[cfg(unix)]
         let fd = nix::sys::memfd::memfd_create(
             c"espdoctor-symbols",
             nix::sys::memfd::MemFdCreateFlag::MFD_CLOEXEC,
         )?;
-        let mut file = unsafe { File::from_raw_fd(fd) };
-        file.write_all(b)?;
-        file.rewind()?;
-        let mut args = vec![
-            "-f".into(),
-            "-C".into(),
-            "-s".into(),
-            "-e".into(),
-            "/proc/self/fd/0".into(),
-        ];
-        args.extend(pcs.iter().map(|p| format!("0x{p:x}")));
-        output = invoke(t, &args, file.into()).unwrap_or_default();
+        #[cfg(unix)]
+        let mut file = unsafe {
+            use std::os::fd::FromRawFd;
+            File::from_raw_fd(fd)
+        };
+        #[cfg(unix)]
+        {
+            file.write_all(b)?;
+            file.rewind()?;
+            let mut args = vec![
+                "-f".into(),
+                "-C".into(),
+                "-s".into(),
+                "-e".into(),
+                "/proc/self/fd/0".into(),
+            ];
+            args.extend(pcs.iter().map(|p| format!("0x{p:x}")));
+            output = invoke(t, &args, file.into()).unwrap_or_default();
+        }
     }
     let mut lines = output.lines();
     for (i, (pc, sp)) in c.frames.iter().enumerate() {

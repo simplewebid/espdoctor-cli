@@ -4,11 +4,13 @@ use crate::{
     error::Result,
     stopped,
 };
+#[cfg(unix)]
 use nix::poll::{PollFd, PollFlags, poll};
 use std::io::IsTerminal;
+#[cfg(unix)]
+use std::os::fd::AsRawFd;
 use std::{
     io::{self, Read},
-    os::fd::AsRawFd,
     time::{Duration, Instant, SystemTime, UNIX_EPOCH},
 };
 pub struct Sample {
@@ -108,17 +110,27 @@ pub fn listen(p: &Port, baud: u32, mode: Mode, seconds: u64) -> Result<Sample> {
             "Collecting pre-countdown bytes now. Press Enter to start timer; Ctrl+C ends session."
         )
     }
-    session(
+    #[cfg(unix)]
+    let sample = session(
         &mut reader.file,
         mode,
         matches!(mode, Mode::Capture | Mode::Armed).then(|| Duration::from_secs(seconds)),
         (mode == Mode::Armed || mode == Mode::Manual && io::stdin().is_terminal()).then_some(0),
-    )
+    );
+    #[cfg(windows)]
+    let sample = session_windows(
+        &mut reader,
+        mode,
+        matches!(mode, Mode::Capture | Mode::Armed).then(|| Duration::from_secs(seconds)),
+        (mode == Mode::Armed || mode == Mode::Manual && io::stdin().is_terminal()).then_some(0),
+    );
+    sample
 }
-#[cfg(test)]
+#[cfg(all(unix, test))]
 fn read_stream(file: &mut std::fs::File, mode: Mode, limit: Option<Duration>) -> Result<Sample> {
     session(file, mode, limit, None)
 }
+#[cfg(unix)]
 fn session(
     file: &mut std::fs::File,
     mode: Mode,
@@ -228,7 +240,48 @@ fn session(
     }
     Ok(sample)
 }
-#[cfg(test)]
+
+#[cfg(windows)]
+fn session_windows(
+    file: &mut serial::Reader,
+    mode: Mode,
+    limit: Option<Duration>,
+    _trigger: Option<i32>,
+) -> Result<Sample> {
+    let start = Instant::now();
+    let mut buf = Vec::with_capacity(engine::LIMIT);
+    let mut sample = Sample::default();
+    sample.report.quality = Some(Default::default());
+    while !stopped() && limit.zip(Some(start)).is_none_or(|(d, t)| t.elapsed() < d) {
+        let mut chunk = [0; 512];
+        match file.read(&mut chunk) {
+            Ok(0) => {
+                sample.error = Some("Serial endpoint disconnected or closed".into());
+                break;
+            }
+            Ok(n) => feed(&mut buf, &chunk[..n], &mut sample, mode),
+            Err(e)
+                if matches!(
+                    e.kind(),
+                    io::ErrorKind::TimedOut | io::ErrorKind::WouldBlock
+                ) =>
+            {
+                continue;
+            }
+            Err(e) => {
+                sample.error = Some(e.to_string());
+                break;
+            }
+        }
+    }
+    if !buf.is_empty() {
+        emit(&buf, false, &mut sample, mode);
+    }
+    sample.report.elapsed_ms = Some(start.elapsed().as_millis());
+    sample.report.bytes = sample.bytes;
+    Ok(sample)
+}
+#[cfg(all(unix, test))]
 mod tests {
     use super::*;
     #[test]
@@ -268,7 +321,7 @@ mod time_tests {
         assert_eq!(clock(86_400_000), "00:00:00.000")
     }
 }
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod regression {
     use super::*;
     use std::{fs::File, io::Write, os::fd::FromRawFd};
@@ -367,7 +420,7 @@ mod regression {
         assert_eq!(s.report.quality.unwrap().recognized, 5)
     }
 }
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod workflow_tests {
     use super::*;
     use std::{

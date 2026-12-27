@@ -3,16 +3,23 @@ use std::io::{self, Write};
 pub fn input(prompt: &str) -> Result<String> {
     print!("{}", banner::label(prompt, "36"));
     io::stdout().flush()?;
+    #[cfg(unix)]
     loop {
         if stopped() {
             return Err("Interrupted".into());
         }
+        #[cfg(unix)]
         use nix::poll::{PollFd, PollFlags, poll};
+        #[cfg(unix)]
         match poll(&mut [PollFd::new(0, PollFlags::POLLIN)], 100) {
             Ok(0) | Err(nix::errno::Errno::EINTR) => continue,
             Ok(_) => break,
             Err(e) => return Err(e.into()),
         }
+    }
+    #[cfg(windows)]
+    if stopped() {
+        return Err("Interrupted".into());
     }
     let mut s = String::new();
     if io::stdin().read_line(&mut s)? == 0 {

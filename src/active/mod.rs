@@ -1,6 +1,7 @@
 mod json;
 mod options;
 mod protocol;
+#[cfg(unix)]
 pub mod simulator;
 mod transport;
 use crate::{
@@ -12,7 +13,12 @@ use crate::{
 use options::Opt;
 use protocol::Agent;
 use std::time::{Duration, Instant};
-use transport::Link;
+#[cfg(unix)]
+use std::{
+    io::{Read, Write},
+    os::fd::AsRawFd,
+};
+use transport::{Link, LinkIo};
 fn approval(flag: bool, prompt: &str) -> Result<()> {
     eprintln!("{prompt}");
     if flag || crate::interactive() && input("Type yes to confirm: ")? == "yes" {
@@ -37,7 +43,7 @@ pub fn run(args: &[String], selected: Option<&Port>, last: &mut Option<Report>) 
     )?;
     let mut tty = device::serial::open_agent(p)?;
     eprintln!("CONNECTED (compatibility unknown)");
-    let result = session(&mut tty.file, &o, Duration::from_secs(6));
+    let result = session(&mut tty, &o, Duration::from_secs(6));
     drop(tty);
     eprintln!("DISCONNECTED");
     let mut r = result?;
@@ -59,11 +65,34 @@ pub fn run(args: &[String], selected: Option<&Port>, last: &mut Option<Report>) 
     }
     Ok(())
 }
-fn session(file: &mut std::fs::File, o: &Opt, timeout: Duration) -> Result<Report> {
+#[cfg(windows)]
+fn session(file: &mut crate::device::serial::Reader, o: &Opt, timeout: Duration) -> Result<Report> {
     session_with_approval(file, o, timeout, approval)
 }
+#[cfg(windows)]
 fn session_with_approval(
-    file: &mut std::fs::File,
+    file: &mut crate::device::serial::Reader,
+    o: &Opt,
+    timeout: Duration,
+    confirm_circuit: impl FnOnce(bool, &str) -> Result<()>,
+) -> Result<Report> {
+    session_platform(file, o, timeout, confirm_circuit)
+}
+#[cfg(unix)]
+fn session(file: &mut (impl Read + Write + AsRawFd), o: &Opt, timeout: Duration) -> Result<Report> {
+    session_with_approval(file, o, timeout, approval)
+}
+#[cfg(unix)]
+fn session_with_approval(
+    file: &mut (impl Read + Write + AsRawFd),
+    o: &Opt,
+    timeout: Duration,
+    confirm_circuit: impl FnOnce(bool, &str) -> Result<()>,
+) -> Result<Report> {
+    session_platform(file, o, timeout, confirm_circuit)
+}
+fn session_platform<T: LinkIo>(
+    file: &mut T,
     o: &Opt,
     timeout: Duration,
     confirm_circuit: impl FnOnce(bool, &str) -> Result<()>,
@@ -220,7 +249,12 @@ fn session_with_approval(
     r.bytes = link.received();
     Ok(r)
 }
-fn monitor(agent: &Agent, link: &mut Link<'_>, r: &mut Report, interval: u64) -> Result<()> {
+fn monitor<T: LinkIo>(
+    agent: &Agent,
+    link: &mut Link<'_, T>,
+    r: &mut Report,
+    interval: u64,
+) -> Result<()> {
     agent.require("system_info")?;
     agent.require("memory_info")?;
     let mut prev = None;
@@ -281,4 +315,5 @@ fn monitor(agent: &Agent, link: &mut Link<'_>, r: &mut Report, interval: u64) ->
 }
 
 #[cfg(test)]
+#[cfg(unix)]
 mod tests;
