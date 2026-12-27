@@ -37,7 +37,9 @@ jobs:
           .\target\x86_64-pc-windows-msvc\release\espdoctor.exe component SSD1306
           .\target\x86_64-pc-windows-msvc\release\espdoctor.exe simulate signal --scenario pwm
           & .\target\x86_64-pc-windows-msvc\release\espdoctor.exe definitely-invalid
-          if ($LASTEXITCODE -ne 1) { throw "invalid command exit code was $LASTEXITCODE, expected 1" }
+          $invalidExit = $LASTEXITCODE
+          if ($invalidExit -ne 1) { throw "invalid command exit code was $invalidExit, expected 1" }
+          exit 0
         continue-on-error: false
       - name: Package portable Windows ZIP
         shell: pwsh
