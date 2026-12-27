@@ -6,12 +6,12 @@ use crate::{
     error::{Result, err},
 };
 use gpio::Family;
+use std::path::{Path, PathBuf};
 #[cfg(unix)]
-use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
 use std::{
     fs::{File, OpenOptions},
     io::Read,
-    path::{Path, PathBuf},
+    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
 };
 #[derive(Default)]
 pub struct Analysis {
@@ -63,6 +63,7 @@ const SKIP: &[&str] = &[
     "cmake-build-debug",
     "cmake-build-release",
 ];
+#[cfg(unix)]
 fn open(p: &Path, dir: bool) -> Result<File> {
     #[cfg(unix)]
     let file = OpenOptions::new()
@@ -88,16 +89,14 @@ struct Walk {
     family: Option<Family>,
 }
 impl Walk {
-    fn visit(&mut self, _dir: File, rel: &Path, depth: usize) -> Result<()> {
+    #[cfg(unix)]
+    fn visit(&mut self, dir: File, rel: &Path, depth: usize) -> Result<()> {
         if depth > 16 {
             return err("Project depth exceeds 16");
         }
-        #[cfg(unix)]
-        let fdpath = PathBuf::from(format!("/proc/self/fd/{}", _dir.as_raw_fd()));
+        let fdpath = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
         #[cfg(unix)]
         let iter = std::fs::read_dir(fdpath)?;
-        #[cfg(windows)]
-        let iter = std::fs::read_dir(self.root.join(rel))?;
         let mut entries = Vec::new();
         for e in iter {
             self.entries += 1;
@@ -156,6 +155,68 @@ impl Walk {
         }
         Ok(())
     }
+
+    #[cfg(windows)]
+    fn visit(&mut self, rel: &Path, depth: usize) -> Result<()> {
+        if depth > 16 {
+            return err("Project depth exceeds 16");
+        }
+        let mut entries = Vec::new();
+        for entry in std::fs::read_dir(self.root.join(rel))? {
+            self.entries += 1;
+            if self.entries > 8192 {
+                return err("Project exceeds entry limit");
+            }
+            entries.push(entry?);
+        }
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            if crate::stopped() {
+                return err("Interrupted");
+            }
+            let name = entry.file_name();
+            let name = name.to_string_lossy();
+            if name.starts_with('.')
+                || SKIP.contains(&name.as_ref())
+                || name.starts_with("cmake-build-")
+            {
+                continue;
+            }
+            let type_info = entry.file_type()?;
+            let child = rel.join(name.as_ref());
+            if type_info.is_dir() {
+                self.visit(&child, depth + 1)?;
+            } else if type_info.is_file()
+                && (name == "platformio.ini"
+                    || matches!(
+                        child.extension().and_then(|s| s.to_str()),
+                        Some("ino" | "c" | "h" | "cc" | "cpp" | "cxx" | "hpp" | "hh")
+                    ))
+            {
+                let mut data = std::fs::read(entry.path())?;
+                if data.len() > 262144 || self.bytes + data.len() > 8 * 1024 * 1024 {
+                    return err("Source size limit exceeded (256 KiB/file, 8 MiB/project)");
+                }
+                self.bytes += data.len();
+                if data.len() > 262144 {
+                    data.truncate(262144);
+                }
+                self.analysis.files += 1;
+                let path = safe(&child.display().to_string());
+                if let Ok(text) = std::str::from_utf8(&data) {
+                    if name == "platformio.ini" {
+                        scan::ini(&mut self.analysis, &path, text)?;
+                    } else {
+                        scan::source(&mut self.analysis, &path, text, self.family)?;
+                    }
+                } else {
+                    self.analysis
+                        .row(&path, 1, "Unsupported source encoding; skipped")?;
+                }
+            }
+        }
+        Ok(())
+    }
 }
 pub fn analyze(root: &Path, family: Option<Family>) -> Result<Analysis> {
     let mut w = Walk {
@@ -166,7 +227,10 @@ pub fn analyze(root: &Path, family: Option<Family>) -> Result<Analysis> {
         bytes: 0,
         family,
     };
+    #[cfg(unix)]
     w.visit(open(root, true)?, Path::new(""), 0)?;
+    #[cfg(windows)]
+    w.visit(Path::new(""), 0)?;
     Ok(w.analysis)
 }
 #[cfg(all(unix, test))]
