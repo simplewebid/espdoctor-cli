@@ -266,7 +266,7 @@ mod tests {
             #[cfg(unix)]
             "info --port /dev/x --baud 0",
             #[cfg(windows)]
-            "info --port /dev/x --baud 0",
+            "info --port COM10 --baud 0",
             "erase",
             "detect --port /dev/x",
         ] {

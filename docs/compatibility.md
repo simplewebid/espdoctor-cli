@@ -6,8 +6,6 @@ A manual GitHub Actions candidate was built on Ubuntu 22.04 x86_64 and passed ar
 
 ## Windows validation status
 
-Native `x86_64-pc-windows-msvc` linking is verified on the Windows Server 2022 GitHub-hosted runner. The runner executed the native PE console executable, 63 applicable Rust tests passed, offline commands and simulated signal analysis ran successfully, and a portable ZIP was extracted into a Unicode path for relocated execution. COM enumeration was exercised without a physical board; COM communication and device disconnection behavior remain hardware PENDING.
-
-Windows 10/11 desktop compatibility is not established solely by a Windows Server runner. Physical Windows desktop and ESP32 hardware validation remain PENDING.
+A native `x86_64-pc-windows-msvc` target has passed local Rust target, all-target, and strict Clippy checks. Native linking and execution on Windows Server 2022 were verified by GitHub Actions. Windows 10/11 desktop compatibility, physical COM-port communication, and ESP32 hardware validation remain PENDING.
 
 Only `x86_64-unknown-linux-gnu` is supplied. Static musl remains exploratory: even a successfully linked binary would still use Linux tty/sysfs, termios, permissions and external digest/debug tools. No musl serial behavior or static artifact has been validated. No builds for ARM, Windows or macOS are supplied.
