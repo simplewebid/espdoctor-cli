@@ -1,0 +1,27 @@
+name: Host CI
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  host:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install 1.100.1 --profile minimal --component rustfmt,clippy && rustup override set 1.100.1
+      - run: cargo fetch --locked
+      - name: Validate without dependency downloads
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          cargo fmt --check
+          cargo check --locked
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+          cargo build --release --locked
+          python3 tools/release-smoke.py target/release/espdoctor
+          cargo install --path . --locked --root "$RUNNER_TEMP/prefix"
+          python3 tools/release-smoke.py "$RUNNER_TEMP/prefix/bin/espdoctor"
+          python3 tools/check-beta.py

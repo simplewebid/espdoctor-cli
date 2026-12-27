@@ -1,0 +1,48 @@
+name: Bug report
+description: Report a reproducible CLI problem.
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private firmware, device identifiers or complete private logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "ESPDOCTOR version"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Operating system"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "MCU family if known"
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: "Command used (redacted)"
+    validations:
+      required: true
+  - type: textarea
+    id: field4
+    attributes:
+      label: "Expected behavior"
+    validations:
+      required: true
+  - type: textarea
+    id: field5
+    attributes:
+      label: "Actual behavior"
+    validations:
+      required: true
+  - type: textarea
+    id: field6
+    attributes:
+      label: "Sanitized log excerpt if useful"
+    validations:
+      required: false

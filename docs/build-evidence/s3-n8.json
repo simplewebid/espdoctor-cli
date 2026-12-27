@@ -1,0 +1,30 @@
+{
+  "board": "Espressif ESP32-S3-DevKitC-1-N8 (8 MB QD, No PSRAM)",
+  "platform": "6.4.0",
+  "framework_package": "3.20011.230801",
+  "memory": "qio_qspi, PSRAM disabled",
+  "partitions": "default_8MB.csv",
+  "compiler": "xtensa-esp32s3-elf-g++ (crosstool-NG esp-2021r2-patch5) 8.4.0",
+  "artifacts": {
+    "firmware.elf": {
+      "bytes": 7128820,
+      "sha256": "bc3810483333e032fce8d03c412b14120ba05f358c649efb155d3e040358ccb3"
+    },
+    "firmware.bin": {
+      "bytes": 294112,
+      "sha256": "cf03cb90f94f29fbb08506e0d6fe306976a0500b91d6f055a789a7a479f30bc4"
+    },
+    "bootloader.bin": {
+      "bytes": 15088,
+      "sha256": "498031444695367d9af10f75f7c8c060e2237c39879eac287223dd4b4c1077fe"
+    },
+    "partitions.bin": {
+      "bytes": 3072,
+      "sha256": "1d9cca96de0fe07ad7fc0648b9878ddecd9ce565e38b589ad20fea698ed4c80c"
+    },
+    "boot_app0.bin": {
+      "bytes": 8192,
+      "sha256": "f94c5d786a7a8fab06ac5d10e33bf37711a6697636dc037559ea19cc410a17f0"
+    }
+  }
+}

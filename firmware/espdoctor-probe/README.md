@@ -1,0 +1,7 @@
+# Companion probe proposal — design only
+
+Initial candidate: ESP32-S3 N8 with a separately verified board pin map. DevKit V1 is deferred pending toolchain verification; N16R8 has no verified profile. No firmware source, image, flash action, or electrical approval is implied by the existing diagnostic agent build.
+
+Proposed fixed allowlist of digital inputs; reject boot straps, reserved pins and mappings without board verification. No arbitrary GPIO output or internal pull configuration. Capture edge observations with monotonic 64-bit ticks and declared tick period; include local time origin, channel map, initial unknown states, last time and lost-event count. Fixed-size ring (proposed 4,096 entries); stop on overflow and mark the gap, never silently overwrite. Publish bounded versioned chunks over an independently verified device-to-host control link; describe actual timestamp precision, maximum sustainable event rate and clock drift after bench testing. Interrupt latency, contention and lost edges limit observations. Host must record adapter/firmware identity and provenance, not invent a sample rate.
+
+Digital inputs only, behind verified signal conditioning, protection and any required isolation. A competent bench reviewer must verify voltage domains, input ratings, grounding/isolation and loading before connection. No direct voltage/current measurement, mains, unknown circuits or unsupported levels. This is not a scope, universal logic analyzer or multimeter. All electrical validation PENDING.

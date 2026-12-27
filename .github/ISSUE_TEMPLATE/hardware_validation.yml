@@ -1,0 +1,42 @@
+name: Hardware validation
+description: Record a scoped validation result.
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private firmware, device identifiers or complete private logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "ESPDOCTOR version and operating system"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Board/module and firmware version"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Evidence type: physical measurement, firmware-reported, host observation or synthetic"
+    validations:
+      required: true
+  - type: textarea
+    id: field3
+    attributes:
+      label: "Authorized procedure and reference"
+    validations:
+      required: true
+  - type: textarea
+    id: field4
+    attributes:
+      label: "Expected and actual result"
+    validations:
+      required: true
+  - type: textarea
+    id: field5
+    attributes:
+      label: "Limitations and sanitized excerpt"
+    validations:
+      required: false

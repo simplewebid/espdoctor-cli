@@ -1,0 +1,20 @@
+#compdef espdoctor
+if (( CURRENT == 2 )); then
+  compadd -- detect info diagnose monitor analyze-log live analyze-project gpio boards components component wiring project-doctor active profiles simulate firmware crash-analyze backtrace elf-info memory-map partitions build-inspect debug debug-report signal decode power probe correlate doctor --help --version
+elif (( CURRENT == 3 )); then
+  case $words[2] in
+    doctor) compadd -- --verbose --json ;;
+    signal) compadd -- inspect import analyze waveform ;;
+    decode) compadd -- uart i2c spi ;;
+    simulate) compadd -- list run crash signal ;;
+    firmware) compadd -- list doctor build instructions inspect ;;
+    probe) compadd -- doctor list capabilities ;;
+    power) compadd -- analyze ;;
+    active) compadd -- connect info memory monitor i2c-scan sensor-test gpio-input ;;
+    partitions) compadd -- inspect ;;
+    debug) compadd -- doctor targets plan ;;
+    *) _files ;;
+  esac
+else
+  _files
+fi

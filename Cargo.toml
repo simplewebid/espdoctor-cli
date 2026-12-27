@@ -1,0 +1,20 @@
+[package]
+name = "espdoctor"
+version = "0.9.0-beta.1"
+edition = "2024"
+authors = ["Afriansyah"]
+homepage = "https://afriansyah.me"
+description = "Offline-first embedded systems diagnostic toolkit for ESP32"
+repository = "https://github.com/simplewebid/espdoctor-cli"
+license = "MIT"
+publish = false
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+opt-level = 3
+strip = "symbols"
+
+[dependencies]
+
+nix = { version = "0.26.4", default-features = false, features = ["fs", "poll", "signal", "term", "ioctl"] }

@@ -1,0 +1,24 @@
+name: Feature request
+description: Describe a diagnostic task.
+body:
+  - type: markdown
+    attributes:
+      value: Do not include credentials, private firmware, device identifiers or complete private logs.
+  - type: textarea
+    id: field0
+    attributes:
+      label: "Use case"
+    validations:
+      required: true
+  - type: textarea
+    id: field1
+    attributes:
+      label: "Expected evidence and safety constraints"
+    validations:
+      required: true
+  - type: textarea
+    id: field2
+    attributes:
+      label: "Proposed behavior"
+    validations:
+      required: false

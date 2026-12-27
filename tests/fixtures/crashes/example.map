@@ -1,0 +1,4 @@
+Linker script and memory map
+.iram0.text    0x40374000 0x100
+.dram0.data    0x3fc91000 0x20
+.flash.rodata  0x3c030020 0x40
