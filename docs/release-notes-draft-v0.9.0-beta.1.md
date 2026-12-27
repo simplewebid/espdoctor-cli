@@ -42,10 +42,26 @@ cargo install --path . --locked
 Verified for this beta:
 
 - Linux x86_64 GNU
-- CachyOS build environment
-- GLIBC references through GLIBC_2.39
+- Ubuntu 22.04 GitHub Actions runner: candidate built and smoke tested; GLIBC references through GLIBC_2.34
+- CachyOS build environment: candidate smoke tested locally; GLIBC references through GLIBC_2.39
 
-Not verified: Windows, macOS, ARM, musl, and distributions or GLIBC environments outside the validated host.
+Not verified: Windows, macOS, ARM, musl, Debian hosts outside runner validation, and distributions or GLIBC environments outside the validated hosts.
+
+## Candidate checksums
+
+Local CachyOS candidate:
+
+```text
+713012 bytes
+6bf656c9e2ec01d101650e946f172603bc6d37c9abe5155333726ca19b175482  espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz
+```
+
+Remote Ubuntu 22.04 candidate:
+
+```text
+713042 bytes
+585411aac62f213a5ebdb6995c598bd05655eea7e23ef6e9232c5a47bbc87a8f  espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz
+```
 
 ## Security validation
 
