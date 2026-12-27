@@ -18,7 +18,7 @@ Optional completions: source `completions/espdoctor.bash` in Bash; put `completi
 
 ## Beta distribution status
 
-**Available locally now:** build/install from the reviewed checkout, or use its `dist/espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz` and `dist/SHA256SUMS`. The following remote methods require publication of the repository, tag and (for the archive) release assets first:
+**Beta candidate status:** The archive is built locally or by the manual validation workflow, but no GitHub Release exists yet. Do not download this archive by following a Release URL that has not been published. Install from the reviewed source checkout or from a downloaded archive only after maintainer approval:
 
 ```sh
 # Method A: matching source after publication
