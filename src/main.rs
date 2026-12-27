@@ -19,12 +19,14 @@ mod wiring;
 use cli::{Action, Options};
 use diagnostics::models::{Report, State};
 use error::{Result, err};
+#[cfg(unix)]
 use nix::sys::signal::{self, SaFlags, SigAction, SigHandler, SigSet, Signal};
 use std::{
     io::{self, IsTerminal},
     sync::atomic::{AtomicBool, Ordering},
 };
 static STOP: AtomicBool = AtomicBool::new(false);
+#[cfg(unix)]
 extern "C" fn interrupt(_: i32) {
     STOP.store(true, Ordering::Relaxed)
 }
@@ -86,7 +88,14 @@ fn execute(
             return debug::run("crash", &o.subargs[1..], last);
         }
         Active => return active::run(&o.subargs, selected, last),
+        #[cfg(unix)]
         Simulate => return active::simulator::run(&o.subargs, last),
+        #[cfg(windows)]
+        Simulate => {
+            return err(
+                "Simulated device operations are not implemented as Windows hardware simulation in this build",
+            );
+        }
         Profiles => return profiles::run(&o.subargs),
         Firmware => return firmware::run(&o.subargs),
         Menu if interactive() => return menu::run(settings),
@@ -247,13 +256,17 @@ fn execute(
     Ok(())
 }
 fn main() {
+    #[cfg(unix)]
     let action = SigAction::new(
         SigHandler::Handler(interrupt),
         SaFlags::empty(),
         SigSet::empty(),
     ); // Handler only updates a lock-free atomic; no allocation or I/O.
+    #[cfg(windows)]
+    let _ = STOP.swap(false, Ordering::Relaxed);
     let mut settings = settings::Settings::load();
     banner::COLOR.store(settings.color, Ordering::Relaxed);
+    #[cfg(unix)]
     let result = unsafe { signal::sigaction(Signal::SIGINT, &action) }
         .map_err(Into::into)
         .and_then(|_| {
@@ -263,6 +276,14 @@ fn main() {
                 .collect::<std::result::Result<Vec<_>, _>>()?;
             cli::parse_with(args, &settings)
         })
+        .and_then(|o| execute(o, &mut settings, &mut None, None));
+    #[cfg(windows)]
+    let result = std::env::args_os()
+        .skip(1)
+        .map(|v| v.into_string().map_err(|_| "Arguments must be valid UTF-8"))
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .map_err(Into::into)
+        .and_then(|args| cli::parse_with(args, &settings))
         .and_then(|o| execute(o, &mut settings, &mut None, None));
     if stopped() {
         eprintln!("Interrupted.");

@@ -42,8 +42,16 @@ pub fn status(op: &str, selected: Option<&str>) -> Result<String> {
                     .filter(|d| d.is_absolute())
                     .map(|d| d.join(tool))
                     .any(|f| {
-                        f.is_file()
-                            && nix::unistd::access(&f, nix::unistd::AccessFlags::X_OK).is_ok()
+                        f.is_file() && {
+                            #[cfg(unix)]
+                            {
+                                nix::unistd::access(&f, nix::unistd::AccessFlags::X_OK).is_ok()
+                            }
+                            #[cfg(windows)]
+                            {
+                                f.is_file()
+                            }
+                        }
                     })
             });
             row += if found {

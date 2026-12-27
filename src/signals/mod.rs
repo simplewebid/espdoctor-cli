@@ -10,18 +10,23 @@ use crate::{
     reports,
 };
 use import::Rec;
-use std::{collections::BTreeMap, fs::OpenOptions, io::Write, os::unix::fs::OpenOptionsExt};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use std::{collections::BTreeMap, fs::OpenOptions, io::Write};
 pub const SOURCE: &str = "Offline signal analysis";
 type Flags<'a> = BTreeMap<&'a str, &'a str>;
 fn req<'a>(f: &mut Flags<'a>, k: &str) -> Result<&'a str> {
     f.remove(k).ok_or_else(|| format!("Missing {k}").into())
 }
 fn export(path: &str, b: &[u8]) -> Result<()> {
+    #[cfg(unix)]
     let mut f = OpenOptions::new()
         .create_new(true)
         .write(true)
         .mode(0o600)
         .open(path)?;
+    #[cfg(windows)]
+    let mut f = OpenOptions::new().create_new(true).write(true).open(path)?;
     f.write_all(b)?;
     f.sync_all()?;
     Ok(())

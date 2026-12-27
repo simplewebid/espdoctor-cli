@@ -184,11 +184,23 @@ pub fn parse_with(
                 if matches!(action, Info | Diagnose | Monitor | Live | Doctor)
                     && o.port.is_none() =>
             {
-                o.port = Some(
-                    a.next()
-                        .filter(|p| p.starts_with("/dev/"))
-                        .ok_or("Expected an absolute /dev/ path")?,
-                )
+                #[cfg(unix)]
+                let port = a
+                    .next()
+                    .filter(|p| p.starts_with("/dev/"))
+                    .ok_or("Expected an absolute /dev/ path")?;
+                #[cfg(windows)]
+                let port = a
+                    .next()
+                    .filter(|p| {
+                        let upper = p.to_ascii_uppercase();
+                        upper
+                            .strip_prefix("COM")
+                            .and_then(|n| n.parse::<u32>().ok())
+                            .is_some_and(|n| n >= 1)
+                    })
+                    .ok_or("Expected a COM port such as COM3 or COM10")?;
+                o.port = Some(port)
             }
             "--baud" if !baud => {
                 o.baud = a.next().ok_or("Missing baud rate")?.parse()?;

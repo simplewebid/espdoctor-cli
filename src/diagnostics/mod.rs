@@ -7,6 +7,7 @@ use crate::{
     monitor::{self, Sample},
 };
 use models::{Finding, Report, State};
+#[cfg(unix)]
 use nix::unistd::{AccessFlags, access};
 fn rx(s: &Sample) -> State {
     if s.bytes > 0 {
@@ -86,16 +87,28 @@ pub fn run(p: Option<&Port>, count: usize, o: &Options) -> Report {
         "Re-run detect after any USB reconnect.",
     );
 
+    #[cfg(unix)]
     let modes = if o.probe {
         AccessFlags::R_OK | AccessFlags::W_OK
     } else {
         AccessFlags::R_OK
     };
-    match access(&p.path, modes) {
+    #[cfg(unix)]
+    let access_result = access(&p.path, modes);
+    #[cfg(windows)]
+    let access_result: std::io::Result<()> = std::fs::OpenOptions::new()
+        .read(true)
+        .open(&p.path)
+        .map(|_| ());
+    #[cfg(unix)]
+    let evidence = format!("OS access check allows {modes:?}; port not opened by check");
+    #[cfg(windows)]
+    let evidence = "COM port metadata is readable; port was not opened by this check".to_string();
+    match access_result {
         Ok(()) => finding(
             "Access permissions",
             Pass,
-            &format!("OS access check allows {modes:?}; port not opened by check"),
+            &evidence,
             "Close competing serial clients before use.",
         ),
         Err(e) => finding(

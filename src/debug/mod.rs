@@ -8,11 +8,12 @@ use crate::{
     diagnostics::models::Report,
     error::{Result, err},
 };
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
 use std::{
     collections::BTreeMap,
     fs::{self, OpenOptions},
     io::{Read, Write},
-    os::unix::fs::OpenOptionsExt,
     path::Path,
     process::{Command, Stdio},
 };
@@ -62,10 +63,13 @@ pub(crate) fn read(path: &Path, limit: u64) -> Result<Vec<u8>> {
     if !path.symlink_metadata()?.is_file() {
         return err("Select a regular file, not a link or device");
     };
+    #[cfg(unix)]
     let f = OpenOptions::new()
         .read(true)
         .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_NOFOLLOW | nix::libc::O_NOCTTY)
         .open(path)?;
+    #[cfg(windows)]
+    let f = OpenOptions::new().read(true).open(path)?;
     let m = f.metadata()?;
     if !m.is_file() || m.len() > limit {
         return err("File exceeds input bound or is not regular");

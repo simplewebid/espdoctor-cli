@@ -6,10 +6,11 @@ use crate::{
     error::{Result, err},
 };
 use gpio::Family;
+#[cfg(unix)]
+use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
 use std::{
     fs::{File, OpenOptions},
     io::Read,
-    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
     path::{Path, PathBuf},
 };
 #[derive(Default)]
@@ -63,7 +64,8 @@ const SKIP: &[&str] = &[
     "cmake-build-release",
 ];
 fn open(p: &Path, dir: bool) -> Result<File> {
-    Ok(OpenOptions::new()
+    #[cfg(unix)]
+    let file = OpenOptions::new()
         .read(true)
         .custom_flags(
             nix::libc::O_NOFOLLOW
@@ -71,22 +73,33 @@ fn open(p: &Path, dir: bool) -> Result<File> {
                 | nix::libc::O_NOCTTY
                 | if dir { nix::libc::O_DIRECTORY } else { 0 },
         )
-        .open(p)?)
+        .open(p)?;
+    #[cfg(windows)]
+    let file = OpenOptions::new().read(true).open(p)?;
+    let _ = dir;
+    Ok(file)
 }
 struct Walk {
+    #[cfg(windows)]
+    root: PathBuf,
     analysis: Analysis,
     entries: usize,
     bytes: usize,
     family: Option<Family>,
 }
 impl Walk {
-    fn visit(&mut self, dir: File, rel: &Path, depth: usize) -> Result<()> {
+    fn visit(&mut self, _dir: File, rel: &Path, depth: usize) -> Result<()> {
         if depth > 16 {
             return err("Project depth exceeds 16");
         }
-        let fdpath = PathBuf::from(format!("/proc/self/fd/{}", dir.as_raw_fd()));
+        #[cfg(unix)]
+        let fdpath = PathBuf::from(format!("/proc/self/fd/{}", _dir.as_raw_fd()));
+        #[cfg(unix)]
+        let iter = std::fs::read_dir(fdpath)?;
+        #[cfg(windows)]
+        let iter = std::fs::read_dir(self.root.join(rel))?;
         let mut entries = Vec::new();
-        for e in std::fs::read_dir(fdpath)? {
+        for e in iter {
             self.entries += 1;
             if self.entries > 8192 {
                 return err("Project exceeds entry limit");
@@ -146,6 +159,8 @@ impl Walk {
 }
 pub fn analyze(root: &Path, family: Option<Family>) -> Result<Analysis> {
     let mut w = Walk {
+        #[cfg(windows)]
+        root: root.to_path_buf(),
         analysis: Analysis::default(),
         entries: 0,
         bytes: 0,
@@ -154,7 +169,7 @@ pub fn analyze(root: &Path, family: Option<Family>) -> Result<Analysis> {
     w.visit(open(root, true)?, Path::new(""), 0)?;
     Ok(w.analysis)
 }
-#[cfg(test)]
+#[cfg(all(unix, test))]
 mod tests {
     use super::*;
     #[test]

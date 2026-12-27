@@ -17,4 +17,8 @@ strip = "symbols"
 
 [dependencies]
 
+[target.'cfg(unix)'.dependencies]
 nix = { version = "0.26.4", default-features = false, features = ["fs", "poll", "signal", "term", "ioctl"] }
+
+[target.'cfg(windows)'.dependencies]
+serialport = { version = "4.10.1", default-features = false }

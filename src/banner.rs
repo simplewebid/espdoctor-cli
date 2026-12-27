@@ -20,6 +20,7 @@ pub fn warn(s: &str) {
     eprintln!("{}", paint(s, "33", io::stderr().is_terminal()));
 }
 pub static COLOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(true);
+#[cfg(unix)]
 fn wide() -> bool {
     if !io::stdout().is_terminal() {
         return false;
@@ -29,8 +30,12 @@ fn wide() -> bool {
         ws_col: 0,
         ws_xpixel: 0,
         ws_ypixel: 0,
-    }; // Kernel writes a single winsize to this valid pointer.
+    };
     unsafe { nix::libc::ioctl(1, nix::libc::TIOCGWINSZ, &mut size) == 0 && fits(size.ws_col) }
+}
+#[cfg(windows)]
+fn wide() -> bool {
+    io::stdout().is_terminal()
 }
 const ART: &str = "███████╗███████╗██████╗ ██████╗  ██████╗  ██████╗████████╗ ██████╗ ██████╗
 ██╔════╝██╔════╝██╔══██╗██╔══██╗██╔═══██╗██╔════╝╚══██╔══╝██╔═══██╗██╔══██╗
@@ -38,6 +43,7 @@ const ART: &str = "███████╗███████╗████�
 ██╔══╝  ╚════██║██╔═══╝ ██║  ██║██║   ██║██║        ██║   ██║   ██║██╔══██╗
 ███████╗███████║██║     ██████╔╝╚██████╔╝╚██████╗   ██║   ╚██████╔╝██║  ██║
 ╚══════╝╚══════╝╚═╝     ╚═════╝  ╚═════╝  ╚═════╝   ╚═╝    ╚═════╝ ╚═╝  ╚═╝";
+#[cfg(any(unix, test))]
 fn fits(cols: u16) -> bool {
     ART.lines().all(|l| l.chars().count() <= usize::from(cols))
 }

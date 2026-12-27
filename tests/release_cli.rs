@@ -1,3 +1,4 @@
+#![cfg(unix)]
 use std::{ffi::OsStr, fs, os::unix::ffi::OsStrExt, process::Command};
 const EXE: &str = env!("CARGO_BIN_EXE_espdoctor");
 #[test]

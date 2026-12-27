@@ -6,7 +6,9 @@ use crate::{
     banner::safe,
     error::{Result, err},
 };
-use std::{fs::OpenOptions, io::Read, os::unix::fs::OpenOptionsExt, path::Path};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use std::{fs::OpenOptions, io::Read, path::Path};
 fn payload(s: &str) -> &str {
     if let Some((stamp, rest)) = s.strip_prefix('[').and_then(|s| s.split_once("] "))
         && stamp
@@ -117,10 +119,13 @@ pub fn file(path: &Path) -> Result<Report> {
     if !path.metadata()?.is_file() {
         return err("Expected a regular text file");
     }
+    #[cfg(unix)]
     let f = OpenOptions::new()
         .read(true)
         .custom_flags(nix::libc::O_NONBLOCK | nix::libc::O_NOCTTY | nix::libc::O_NOFOLLOW)
         .open(path)?;
+    #[cfg(windows)]
+    let f = OpenOptions::new().read(true).open(path)?;
     if !f.metadata()?.is_file() || f.metadata()?.len() > MAX {
         return err("Expected a regular text file no larger than 4 MiB");
     }

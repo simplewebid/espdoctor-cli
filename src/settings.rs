@@ -1,5 +1,7 @@
 use crate::error::{Result, err};
-use std::{env, fs, io::Write, os::unix::fs::OpenOptionsExt, path::PathBuf};
+#[cfg(unix)]
+use std::os::unix::fs::OpenOptionsExt;
+use std::{env, fs, io::Write, path::PathBuf};
 #[derive(Clone, Debug)]
 pub struct Settings {
     pub baud: u32,
@@ -80,11 +82,18 @@ impl Settings {
                 Err(e) => return Err(e.into()),
                 _ => (),
             }
+            #[cfg(unix)]
             let f = match fs::OpenOptions::new()
                 .read(true)
                 .custom_flags(nix::libc::O_NOCTTY | nix::libc::O_NOFOLLOW | nix::libc::O_NONBLOCK)
                 .open(path)
             {
+                Ok(f) => f,
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(s),
+                Err(e) => return Err(e.into()),
+            };
+            #[cfg(windows)]
+            let f = match fs::OpenOptions::new().read(true).open(path) {
                 Ok(f) => f,
                 Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(s),
                 Err(e) => return Err(e.into()),
@@ -112,10 +121,16 @@ impl Settings {
         let path = Self::path()?;
         fs::create_dir_all(path.parent().unwrap())?;
         let tmp = path.with_extension(format!("{}.tmp", std::process::id()));
+        #[cfg(unix)]
         let mut f = fs::OpenOptions::new()
             .write(true)
             .create_new(true)
             .mode(0o600)
+            .open(&tmp)?;
+        #[cfg(windows)]
+        let mut f = fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
             .open(&tmp)?;
         let result = (|| -> Result<()> {
             writeln!(
