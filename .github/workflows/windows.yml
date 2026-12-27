@@ -23,9 +23,13 @@ jobs:
         run: |
           cargo fmt --check
           cargo check --locked --all-targets --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo check failed" }
           cargo clippy --locked --target x86_64-pc-windows-msvc --all-targets -- -D warnings
+          if ($LASTEXITCODE -ne 0) { throw "cargo clippy failed" }
           cargo test --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo test failed" }
           cargo build --release --locked --target x86_64-pc-windows-msvc
+          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
           .\target\x86_64-pc-windows-msvc\release\espdoctor.exe --version
           .\target\x86_64-pc-windows-msvc\release\espdoctor.exe --help
           .\target\x86_64-pc-windows-msvc\release\espdoctor.exe doctor

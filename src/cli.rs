@@ -254,14 +254,18 @@ mod tests {
     }
     #[test]
     fn synthetic_cli() {
-        assert_eq!(
-            p("monitor --port /dev/ttyUSB0 --baud 9600").unwrap().baud,
-            9600
-        );
+        #[cfg(unix)]
+        let monitor = p("monitor --port /dev/ttyUSB0 --baud 9600").unwrap().baud;
+        #[cfg(windows)]
+        let monitor = p("monitor --port COM10 --baud 9600").unwrap().baud;
+        assert_eq!(monitor, 9600);
         for s in [
             "monitor",
             "detect --allow-reset",
             "diagnose --sample",
+            #[cfg(unix)]
+            "info --port /dev/x --baud 0",
+            #[cfg(windows)]
             "info --port /dev/x --baud 0",
             "erase",
             "detect --port /dev/x",
