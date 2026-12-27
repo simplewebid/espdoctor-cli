@@ -51,10 +51,18 @@ jobs:
           New-Item -ItemType Directory -Force dist | Out-Null
           Copy-Item target/x86_64-pc-windows-msvc/release/espdoctor.exe target/release/espdoctor.exe
           .\tools\package-windows.ps1
+          $zip = Get-Item dist\espdoctor-0.9.0-beta.2-windows-x86_64.zip
+          if (-not $zip.Exists) { throw "Windows ZIP was not created" }
+          $sum = Get-Item dist\SHA256SUMS-windows.txt
+          $artifactDir = Join-Path $env:RUNNER_TEMP "espdoctor-beta2-windows"
+          New-Item -ItemType Directory -Force $artifactDir | Out-Null
+          Copy-Item $zip.FullName $artifactDir
+          Copy-Item $sum.FullName $artifactDir
       - name: Verify ZIP extraction and relocated execution
         shell: pwsh
         run: |
-          $archive = Get-ChildItem dist\espdoctor-0.9.0-beta.2-windows-x86_64.zip
+          $artifactDir = Join-Path $env:RUNNER_TEMP "espdoctor-beta2-windows"
+          $archive = Get-Item (Join-Path $artifactDir "espdoctor-0.9.0-beta.2-windows-x86_64.zip")
           Get-FileHash $archive.FullName -Algorithm SHA256
           $extract = Join-Path $env:RUNNER_TEMP "ESPDOCTOR Windows Unicode 目录"
           Expand-Archive -LiteralPath $archive.FullName -DestinationPath $extract -Force
@@ -70,5 +78,5 @@ jobs:
           name: candidate-windows-x86_64-msvc
           if-no-files-found: error
           path: |
-            dist/espdoctor-0.9.0-beta.1-windows-x86_64.zip
-            dist/SHA256SUMS-windows.txt
+            ${{ runner.temp }}/espdoctor-beta2-windows/espdoctor-0.9.0-beta.2-windows-x86_64.zip
+            ${{ runner.temp }}/espdoctor-beta2-windows/SHA256SUMS-windows.txt
