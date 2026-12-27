@@ -13,7 +13,7 @@ git add LICENSE
 git diff --cached --check
 git diff --cached --stat
 git diff --cached   # inspect locally; do not paste private material
- git commit -m 'Prepare ESPDOCTOR v0.9.0-beta.1 public beta'
+ git commit -m 'Prepare ESPDOCTOR v0.9.0-beta.2 public beta'
  git branch -m main
  gh repo create simplewebid/espdoctor-cli --public --source=. --remote=origin --description 'Offline-first embedded systems diagnostic toolkit for ESP32, written in Rust.' --homepage https://afriansyah.me
  gh repo edit simplewebid/espdoctor-cli --add-topic rust,esp32,embedded-systems,iot,cli,diagnostic-tool,firmware,debugging,microcontroller,serial-monitor,signal-analysis,electronics
@@ -23,11 +23,11 @@ git diff --cached   # inspect locally; do not paste private material
 If the repository already exists, stop and verify its owner, contents and history rather than overwriting it. Wait for CI and the security review. Run the manual candidate workflow if desired. Inspect its provenance and checksums. Once the release commit and local assets have both been approved:
 
 ```sh
-tag=v0.9.0-beta.1
+tag=v0.9.0-beta.2
 git tag -a "$tag" -m 'ESPDOCTOR initial public beta'
 git push origin "$tag"
 (cd dist && sha256sum -c SHA256SUMS)
-gh release create "$tag" --repo simplewebid/espdoctor-cli --verify-tag --draft --prerelease --latest=false --title 'ESPDOCTOR v0.9.0-beta.1 — Initial Public Beta' --notes-file dist/RELEASE_NOTES.md dist/espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz dist/SHA256SUMS dist/RELEASE_NOTES.md
+gh release create "$tag" --repo simplewebid/espdoctor-cli --verify-tag --draft --prerelease --latest=false --title 'ESPDOCTOR v0.9.0-beta.2 — Cross-Platform Public Beta' --notes-file dist/RELEASE_NOTES.md dist/espdoctor-0.9.0-beta.2-linux-x86_64.tar.gz dist/espdoctor-0.9.0-beta.2-windows-x86_64.zip dist/SHA256SUMS-linux.txt dist/SHA256SUMS-windows.txt dist/RELEASE_NOTES.md
 # Inspect the draft. Separate, final maintainer decision:
 gh release edit "$tag" --repo simplewebid/espdoctor-cli --draft=false --prerelease --latest=false
 ```

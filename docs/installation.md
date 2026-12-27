@@ -8,7 +8,7 @@ cargo install --path . --locked --offline --root "$prefix"
 (cd / && "$prefix/bin/espdoctor" doctor --verbose)
 ```
 
-For the binary archive, verify `sha256sum -c SHA256SUMS` in `dist` against a trusted copy of the digest, extract to a user-owned directory, and run `./espdoctor-0.9.0-beta.1-linux-x86_64/bin/espdoctor --version`. A checksum detects changed bytes; it is not a signature. No post-install steps run automatically.
+For the binary archive, verify `sha256sum -c SHA256SUMS` in `dist` against a trusted copy of the digest, extract to a user-owned directory, and run `./espdoctor-0.9.0-beta.2-linux-x86_64/bin/espdoctor --version`. A checksum detects changed bytes; it is not a signature. No post-install steps run automatically.
 
 This build was tested on CachyOS x86_64, not certified across distributions. The host is an x86-64 ELF PIE using `/lib64/ld-linux-x86-64.so.2`, `libgcc_s.so.1` and `libc.so.6`; the newest referenced glibc version is **GLIBC_2.39**. If the loader or symbol versions are unavailable, build from source rather than replacing system libraries. System SHA-256/MD5 commands in `/usr/bin` are needed for the relevant artifact inspectors. Serial discovery uses Linux sysfs. No additional packages are required for the built-in catalogs and virtual device. `doctor --verbose` inventories optional tools; presence is not a version or hardware compatibility test.
 
@@ -22,19 +22,19 @@ Optional completions: source `completions/espdoctor.bash` in Bash; put `completi
 
 ```sh
 # Method A: matching source after publication
- git clone --branch v0.9.0-beta.1 https://github.com/simplewebid/espdoctor-cli.git
+ git clone --branch v0.9.0-beta.2 https://github.com/simplewebid/espdoctor-cli.git
  cd espdoctor-cli
  cargo install --path . --locked
 # Method C: direct Git installation, after the tag exists
- cargo install --git https://github.com/simplewebid/espdoctor-cli.git --tag v0.9.0-beta.1 --locked espdoctor
+ cargo install --git https://github.com/simplewebid/espdoctor-cli.git --tag v0.9.0-beta.2 --locked espdoctor
 ```
 
-**Method B:** after publication, download the archive and `SHA256SUMS` from the `v0.9.0-beta.1` release on `simplewebid/espdoctor-cli`. In a new directory containing only those downloads, compare the expected digest from a trusted source, then:
+**Method B:** after publication, download the archive and `SHA256SUMS` from the `v0.9.0-beta.2` release on `simplewebid/espdoctor-cli`. In a new directory containing only those downloads, compare the expected digest from a trusted source, then:
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz
-cd espdoctor-0.9.0-beta.1-linux-x86_64
+tar -xzf espdoctor-0.9.0-beta.2-linux-x86_64.tar.gz
+cd espdoctor-0.9.0-beta.2-linux-x86_64
 sha256sum -c SHA256SUMS
 mkdir -p "$HOME/.local/bin"
 install -m 755 bin/espdoctor "$HOME/.local/bin/espdoctor"

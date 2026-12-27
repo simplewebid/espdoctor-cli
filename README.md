@@ -20,8 +20,8 @@ Public GitHub Release downloads are not available yet. Until a release is approv
 
 The planned distribution formats are:
 
-- Windows: `espdoctor-0.9.0-beta.1-windows-x86_64.zip`
-- Linux: `espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz`
+- Windows: `espdoctor-0.9.0-beta.2-windows-x86_64.zip`
+- Linux: `espdoctor-0.9.0-beta.2-linux-x86_64.tar.gz`
 
 Do not treat an Actions artifact as an unsigned or signed public release download.
 
@@ -64,8 +64,8 @@ For a release archive after publication:
 
 ```sh
 sha256sum -c SHA256SUMS
-tar -xzf espdoctor-0.9.0-beta.1-linux-x86_64.tar.gz
-cd espdoctor-0.9.0-beta.1-linux-x86_64
+tar -xzf espdoctor-0.9.0-beta.2-linux-x86_64.tar.gz
+cd espdoctor-0.9.0-beta.2-linux-x86_64
 ./bin/espdoctor --version
 ./bin/espdoctor --help
 mkdir -p "$HOME/.local/bin"

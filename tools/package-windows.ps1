@@ -1,7 +1,7 @@
 $ErrorActionPreference = "Stop"
 Set-Location (Join-Path $PSScriptRoot "..")
 
-$name = "espdoctor-0.9.0-beta.1-windows-x86_64"
+$name = "espdoctor-0.9.0-beta.2-windows-x86_64"
 $dist = Join-Path $PWD "dist"
 $tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("espdoctor-windows-" + [guid]::NewGuid().ToString("N"))
 $package = Join-Path $tmp $name
@@ -22,7 +22,7 @@ foreach ($file in @("banner.svg", "logo.svg", "terminal-preview.png")) {
 foreach ($file in @("_espdoctor", "espdoctor.bash", "espdoctor.fish")) {
     Copy-Item (Join-Path "completions" $file) (Join-Path $package "completions")
 }
-foreach ($file in @("compatibility.md", "installation.md", "cli-reference.md", "active-diagnostics.md", "hardware-validation.md", "release-0.9.0-beta.1.md", "signal-analysis.md", "protocol-decoding.md", "recording-formats.md", "embedded-debugging.md", "external-probe.md")) {
+foreach ($file in @("compatibility.md", "installation.md", "cli-reference.md", "active-diagnostics.md", "hardware-validation.md", "release-0.9.0-beta.2.md", "signal-analysis.md", "protocol-decoding.md", "recording-formats.md", "embedded-debugging.md", "external-probe.md")) {
     Copy-Item (Join-Path "docs" $file) (Join-Path $package "docs")
 }
 
@@ -42,7 +42,7 @@ $packages = @($metadataJson.packages | Where-Object { $_.source -ne $null } | Fo
 
 $provenance = [ordered]@{
     schema_version = 1
-    release_version = "0.9.0-beta.1"
+    release_version = "0.9.0-beta.2"
     source_commit = $commit
     source_commit_exact = $sourceExact
     rustc = $rustc

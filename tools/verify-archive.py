@@ -1,9 +1,9 @@
 """Validate exact beta archive layout, regular files, sizes, checksums and private path exclusion before extraction."""
 import hashlib, tarfile, sys
 from pathlib import PurePosixPath, Path
-NAME='espdoctor-0.9.0-beta.1-linux-x86_64'
+NAME='espdoctor-0.9.0-beta.2-linux-x86_64'
 ROOT='LICENSE README.md QUICKSTART.md CHANGELOG.md THIRD-PARTY-NOTICES.md SUPPORT.md CONTRIBUTING.md SECURITY.md CODE_OF_CONDUCT.md BUILD-PROVENANCE.json DEPENDENCY-INVENTORY.json SHA256SUMS'.split()
-FILES=set(ROOT+['bin/espdoctor']+['assets/'+n for n in ['banner.svg','logo.svg','terminal-preview.png']]+['completions/'+n for n in ['_espdoctor','espdoctor.bash','espdoctor.fish']]+['docs/'+n+'.md' for n in 'installation cli-reference benchmark release-0.9.0 release-0.9.0-beta.1 signal-analysis protocol-decoding recording-formats embedded-debugging firmware-formats external-probe hardware-validation active-diagnostics protocol-v1 compatibility'.split()]+['notices/Rust-standard-library.html','notices/nix-0.26.4-LICENSE']+['notices/'+p+'-LICENSE-'+s for p in ['libc-0.2.191','bitflags-1.3.2','cfg-if-1.0.5'] for s in ['MIT','APACHE']])
+FILES=set(ROOT+['bin/espdoctor']+['assets/'+n for n in ['banner.svg','logo.svg','terminal-preview.png']]+['completions/'+n for n in ['_espdoctor','espdoctor.bash','espdoctor.fish']]+['docs/'+n+'.md' for n in 'installation cli-reference benchmark release-0.9.0 release-0.9.0-beta.2 signal-analysis protocol-decoding recording-formats embedded-debugging firmware-formats external-probe hardware-validation active-diagnostics protocol-v1 compatibility'.split()]+['notices/Rust-standard-library.html','notices/nix-0.26.4-LICENSE']+['notices/'+p+'-LICENSE-'+s for p in ['libc-0.2.191','bitflags-1.3.2','cfg-if-1.0.5'] for s in ['MIT','APACHE']])
 def verify(path):
     seen=set();hashes={};manifest=b'';size=0
     with tarfile.open(path,'r:gz') as tf:

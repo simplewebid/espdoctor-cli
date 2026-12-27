@@ -3,15 +3,15 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 root=$PWD
-name=espdoctor-0.9.0-beta.1-linux-x86_64
-[[ $(uname -sm) == 'Linux x86_64' && $(target/release/espdoctor --version) == 'espdoctor 0.9.0-beta.1' ]]
+name=espdoctor-0.9.0-beta.2-linux-x86_64
+[[ $(uname -sm) == 'Linux x86_64' && $(target/release/espdoctor --version) == 'espdoctor 0.9.0-beta.2' ]]
 tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT
 p=$tmp/$name; mkdir -p "$p"/{bin,assets,completions,docs,notices} dist
 install -m755 target/release/espdoctor "$p/bin/"
 cp assets/{logo.svg,banner.svg,terminal-preview.png} "$p/assets/"
 cp LICENSE CONTRIBUTING.md CODE_OF_CONDUCT.md SUPPORT.md SECURITY.md README.md QUICKSTART.md CHANGELOG.md THIRD-PARTY-NOTICES.md "$p/"
 cp completions/{_espdoctor,espdoctor.bash,espdoctor.fish} "$p/completions/"
-cp docs/{compatibility,installation,cli-reference,benchmark,release-0.9.0,release-0.9.0-beta.1,signal-analysis,protocol-decoding,recording-formats,embedded-debugging,firmware-formats,external-probe,hardware-validation,active-diagnostics,protocol-v1}.md "$p/docs/"
+cp docs/{compatibility,installation,cli-reference,benchmark,release-0.9.0,release-0.9.0-beta.2,signal-analysis,protocol-decoding,recording-formats,embedded-debugging,firmware-formats,external-probe,hardware-validation,active-diagnostics,protocol-v1}.md "$p/docs/"
 python3 - "$p/notices" <<'PY'
 from pathlib import Path
 import json,shutil,sys,subprocess
@@ -32,7 +32,7 @@ def sha256(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 metadata = {
     'schema_version': 1,
-    'release_version': '0.9.0-beta.1',
+    'release_version': '0.9.0-beta.2',
     'source_commit': output('git', 'rev-parse', 'HEAD'),
     'source_commit_exact': subprocess.run(['git', 'diff-index', '--quiet', 'HEAD', '--']).returncode == 0,
     'rustc': output('rustc', '--version'),
@@ -57,6 +57,6 @@ PY
 (cd "$p" && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum > "$tmp/sums" && cp "$tmp/sums" SHA256SUMS)
 tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -C "$tmp" -czf "$root/dist/$name.tar.gz" "$name"
 python3 tools/verify-archive.py "dist/$name.tar.gz"
-cp docs/release-0.9.0-beta.1.md dist/RELEASE_NOTES.md
+cp docs/release-0.9.0-beta.2.md dist/RELEASE_NOTES.md
 (cd dist && sha256sum "$name.tar.gz" > SHA256SUMS && sha256sum -c SHA256SUMS)
 mkdir "$tmp/check"; tar -C "$tmp/check" -xzf "dist/$name.tar.gz"; (cd "$tmp/check/$name" && sha256sum -c SHA256SUMS >/dev/null); python3 tools/release-smoke.py "$tmp/check/$name/bin/espdoctor"

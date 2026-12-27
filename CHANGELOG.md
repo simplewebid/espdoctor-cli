@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.9.0-beta.2 — cross-platform beta
+
+- Added native Windows x86_64 MSVC implementation and COM-port enumeration.
+- Added Windows and Linux candidate packaging with checksums and build provenance.
+- Added native Windows runtime and relocation validation.
+- Preserved Linux serial, PTY, active diagnostic, and offline behavior.
+
 ## 0.9.0-beta.1 — initial public beta candidate
 
 Prepared public documentation, original project artwork, verified terminal capture, community templates and CI candidate workflows. MIT is adopted for ESPDOCTOR with copyright holder Afriansyah. No physical validation or release publication is implied. The earlier 0.9.0 local build is preserved; SemVer orders this prerelease before 0.9.0.
