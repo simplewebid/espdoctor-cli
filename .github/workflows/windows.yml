@@ -54,7 +54,7 @@ jobs:
       - name: Verify ZIP extraction and relocated execution
         shell: pwsh
         run: |
-          $archive = Get-ChildItem dist\espdoctor-0.9.0-beta.1-windows-x86_64.zip
+          $archive = Get-ChildItem dist\espdoctor-0.9.0-beta.2-windows-x86_64.zip
           Get-FileHash $archive.FullName -Algorithm SHA256
           $extract = Join-Path $env:RUNNER_TEMP "ESPDOCTOR Windows Unicode 目录"
           Expand-Archive -LiteralPath $archive.FullName -DestinationPath $extract -Force
