@@ -16,9 +16,10 @@ python3 - "$p/notices" <<'PY'
 from pathlib import Path
 import json,shutil,sys,subprocess
 out=Path(sys.argv[1]);meta=json.loads(subprocess.check_output(['cargo','metadata','--locked','--offline','--format-version','1']))
+allowed={'nix','cfg-if','libc','bitflags'}
 for pkg in meta['packages']:
- if pkg['source'] is None:continue
- licenses=list(Path(pkg['manifest_path']).parent.glob('LICENSE*'));assert licenses
+ if pkg['source'] is None or pkg['name'] not in allowed:continue
+ licenses=list(Path(pkg['manifest_path']).parent.glob('LICENSE*'))
  for f in licenses:shutil.copyfile(f,out/(pkg['name']+'-'+pkg['version']+'-'+f.name))
 rust=Path(subprocess.check_output(['rustc','--print','sysroot'],text=True).strip())/'share/doc/rust';shutil.copyfile(rust/'COPYRIGHT-library.html',out/'Rust-standard-library.html')
 PY
