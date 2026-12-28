@@ -1,11 +1,11 @@
 # ESPDOCTOR v0.9.0-beta.2 — Cross-Platform Beta
 
-Beta.2 adds native Windows MSVC linking and COM-port enumeration coverage, with Linux and Windows validation pending final release rebuild. Windows 10/11 desktop testing, physical COM-port communication, and physical ESP32 validation remain PENDING.
+Offline-first ESP32 diagnostics for Linux x86_64 GNU and Windows x86_64 MSVC. Both archives identify source commit `652a0ad5f9cff4321b7d7a2718b107445133bd46` and include binary hashes and build provenance. Firmware is separate. This is a prerelease, not a stable release.
 
-**Pre-release candidate, prepared locally.** ESPDOCTOR is a native offline Rust CLI for ESP32 host diagnostics, passive log analysis, embedded artifacts and recorded signals. It keeps local observations, firmware claims, synthetic fixtures and physical evidence distinct. This beta changes distribution and documentation, not the agent protocol or its electrical capabilities.
+- [Linux CI](https://github.com/simplewebid/espdoctor-cli/actions/runs/52170568282) passed. The attached Linux archive is the local CachyOS build, not an Ubuntu-built binary.
+- [Windows Server 2022 CI](https://github.com/simplewebid/espdoctor-cli/actions/runs/52170568255) passed, including native MSVC linking, ZIP extraction and relocated runtime checks. The attached ZIP is from this run.
+- [Dependency and license review](https://github.com/simplewebid/espdoctor-cli/actions/runs/52239031463) passed on the release commit.
 
-Start with `espdoctor doctor`, `espdoctor simulate run --scenario healthy` or `espdoctor simulate signal --scenario pwm`. Install from the matching checkout with `cargo install --path . --locked`, or verify the archive and copy `bin/espdoctor` into a user bin directory. See [installation](installation.md).
+Download the archive for your OS and `SHA256SUMS`; compare the corresponding archive digest before extracting. Run `bin/espdoctor --version` and `bin/espdoctor doctor` on Linux, or `bin\espdoctor.exe --version` and `bin\espdoctor.exe doctor` on Windows. No board is needed. To try an offline fixture use `simulate signal --scenario pwm`. Checksums are not signatures.
 
-Local acceptance: 103 Rust regression tests; 22 synthetic scenarios, including intentionally failing agent transactions; private PTY and relocated install/package smoke checks. The packaged local build was tested on CachyOS x86_64; its glibc references extend through GLIBC_2.39. Older GNU/Linux builds are CI candidates, not verified release assets. Open the matching checksum manifest alongside the archive. No GitHub Actions result or signature is claimed.
-
-No hardware was connected. Physical acceptance is **PENDING**, including every active test. A previously supplied passive S3 transcript does not validate an N8 or N16R8 board, peripheral, power rail or wiring. Firmware images are not bundled. ESPDOCTOR is licensed under MIT; copyright is held by Afriansyah in 2026. See [contribution guide](../CONTRIBUTING.md).
+Physical ESP32 validation, Windows 10/11 desktop validation and physical COM communication are PENDING. Do not infer electrical wiring, voltage, continuity or component damage from USB serial data. Licensed under MIT.
