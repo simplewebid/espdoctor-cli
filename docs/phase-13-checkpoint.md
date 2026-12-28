@@ -19,3 +19,9 @@ Dependency review HEAD **success** (RustSec + licenses). Notes and Windows insta
 ## Checkpoint akhir
 
 Draf prerelease: https://github.com/simplewebid/espdoctor-cli/releases/tag/untagged-bc75b3b400d8cf5473c3 (ID `500451887`). GitHub mengonfirmasi draft=true, prerelease=true, target SHA benar, dan SHA-256 keempat aset persis sama dengan salinan lokal. Tidak ada publikasi. Langkah selanjutnya: maintainer meninjau draf dan perubahan dokumentasi/workflow lokal. Jangan publish tanpa persetujuan eksplisit.
+
+## Publikasi final — selesai
+
+Dengan persetujuan maintainer, draf ID `500451887` diterbitkan pada 2026-12-28T06:41:26Z sebagai **prerelease**, bukan stable/latest. [Halaman publik](https://github.com/simplewebid/espdoctor-cli/releases/tag/v0.9.0-beta.2). Tag `v0.9.0-beta.2` terverifikasi menunjuk ke `652a0ad5f9cff4321b7d7a2718b107445133bd46`. Commit dokumentasi/workflow `cfc26ca` berada setelah commit rilis; paket tidak dibangun ulang. Halaman dan keempat aset berhasil diunduh tanpa autentikasi; byte, ukuran dan SHA-256 cocok dengan aset lokal. Linux: 718715 byte; Windows: 631565 byte. Checksum paket tercatat di atas. Audit RustSec dan lisensi sukses pada commit rilis. Tidak ada langkah publikasi tersisa.
+
+Validasi ESP32 fisik: **PENDING**. Windows 10/11 desktop: **PENDING**. Komunikasi COM fisik: **PENDING**.
